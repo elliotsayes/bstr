@@ -1,6 +1,6 @@
 use core::{fmt, iter, ops, ptr};
 
-use alloc::{borrow::Cow, string::String, vec, vec::Vec};
+use heapless::{string::String, vec::{self, Vec}, LenType};
 
 #[cfg(feature = "std")]
 use std::{
@@ -31,12 +31,12 @@ use crate::{
 /// assert_eq!(s, "foobarbaz".as_bytes());
 /// ```
 #[inline]
-pub fn concat<T, I>(elements: I) -> Vec<u8>
+pub fn concat<T, I, const N: usize>(elements: I) -> Vec<u8, N>
 where
     T: AsRef<[u8]>,
     I: IntoIterator<Item = T>,
 {
-    let mut dest = vec![];
+    let mut dest = Vec::<u8, N>::new();
     for element in elements {
         dest.push_str(element);
     }
@@ -61,14 +61,14 @@ where
 /// assert_eq!(s, "foo,bar,baz".as_bytes());
 /// ```
 #[inline]
-pub fn join<B, T, I>(separator: B, elements: I) -> Vec<u8>
+pub fn join<B, T, I, const N: usize>(separator: B, elements: I) -> Vec<u8, N>
 where
     B: AsRef<[u8]>,
     T: AsRef<[u8]>,
     I: IntoIterator<Item = T>,
 {
     let mut it = elements.into_iter();
-    let mut dest = vec![];
+    let mut dest = Vec::<u8, N>::new();
     match it.next() {
         None => return dest,
         Some(first) => {
@@ -82,19 +82,19 @@ where
     dest
 }
 
-impl ByteVec for Vec<u8> {
+impl<const N: usize> ByteVec<N> for Vec<u8, N> {
     #[inline]
-    fn as_vec(&self) -> &Vec<u8> {
+    fn as_vec(&self) -> &Vec<u8, N> {
         self
     }
 
     #[inline]
-    fn as_vec_mut(&mut self) -> &mut Vec<u8> {
+    fn as_vec_mut(&mut self) -> &mut Vec<u8, N> {
         self
     }
 
     #[inline]
-    fn into_vec(self) -> Vec<u8> {
+    fn into_vec(self) -> Vec<u8, N> {
         self
     }
 }
@@ -104,7 +104,7 @@ impl ByteVec for Vec<u8> {
 mod private {
     pub trait Sealed {}
 }
-impl private::Sealed for Vec<u8> {}
+impl<const N: usize> private::Sealed for Vec<u8, N> {}
 
 /// A trait that extends `Vec<u8>` with string oriented methods.
 ///
@@ -120,24 +120,24 @@ impl private::Sealed for Vec<u8> {}
 /// ```
 ///
 /// This trait is sealed and cannot be implemented outside of `bstr`.
-pub trait ByteVec: private::Sealed {
+pub trait ByteVec<const N: usize>: private::Sealed {
     /// A method for accessing the raw vector bytes of this type. This is
     /// always a no-op and callers shouldn't care about it. This only exists
     /// for making the extension trait work.
     #[doc(hidden)]
-    fn as_vec(&self) -> &Vec<u8>;
+    fn as_vec(&self) -> &Vec<u8, N>;
 
     /// A method for accessing the raw vector bytes of this type, mutably. This
     /// is always a no-op and callers shouldn't care about it. This only exists
     /// for making the extension trait work.
     #[doc(hidden)]
-    fn as_vec_mut(&mut self) -> &mut Vec<u8>;
+    fn as_vec_mut(&mut self) -> &mut Vec<u8, N>;
 
     /// A method for consuming ownership of this vector. This is always a no-op
     /// and callers shouldn't care about it. This only exists for making the
     /// extension trait work.
     #[doc(hidden)]
-    fn into_vec(self) -> Vec<u8>
+    fn into_vec(self) -> Vec<u8, N>
     where
         Self: Sized;
 
@@ -154,8 +154,8 @@ pub trait ByteVec: private::Sealed {
     /// assert_eq!(s, B("abc"));
     /// ```
     #[inline]
-    fn from_slice<B: AsRef<[u8]>>(bytes: B) -> Vec<u8> {
-        bytes.as_ref().to_vec()
+    fn from_slice<B: AsRef<[u8]>>(bytes: B) -> Vec<u8, N> {
+        Vec::from_slice(bytes.as_ref()).unwrap()
     }
 
     /// Create a new byte string from an owned OS string.
@@ -502,7 +502,7 @@ pub trait ByteVec: private::Sealed {
     /// assert_eq!(bytes, B(b"foo\xFFbar"));
     /// ```
     #[inline]
-    fn into_string(self) -> Result<String, FromUtf8Error>
+    fn into_string(self) -> Result<String<N>, FromUtf8Error<N>>
     where
         Self: Sized,
     {
@@ -532,7 +532,7 @@ pub trait ByteVec: private::Sealed {
     /// assert_eq!(string, "foo\u{FFFD}bar");
     /// ```
     #[inline]
-    fn into_string_lossy(self) -> String
+    fn into_string_lossy(self) -> String<N>
     where
         Self: Sized,
     {
@@ -573,7 +573,7 @@ pub trait ByteVec: private::Sealed {
     /// assert_eq!("☃βツ", s);
     /// ```
     #[inline]
-    unsafe fn into_string_unchecked(self) -> String
+    unsafe fn into_string_unchecked(self) -> String<N>
     where
         Self: Sized,
     {
@@ -1022,7 +1022,7 @@ pub trait ByteVec: private::Sealed {
 /// ```
 #[derive(Debug)]
 pub struct DrainBytes<'a> {
-    it: vec::Drain<'a, u8>,
+    it: vec::Drain<'a, u8, usize>,
 }
 
 impl<'a> iter::FusedIterator for DrainBytes<'a> {}
@@ -1074,12 +1074,12 @@ impl<'a> ExactSizeIterator for DrainBytes<'a> {
 /// assert_eq!(bytes, B(b"foo\xFFbar"));
 /// ```
 #[derive(Debug, Eq, PartialEq)]
-pub struct FromUtf8Error {
-    original: Vec<u8>,
+pub struct FromUtf8Error<const N: usize> {
+    original: Vec<u8, N>,
     err: Utf8Error,
 }
 
-impl FromUtf8Error {
+impl<const N: usize> FromUtf8Error<N> {
     /// Return the original bytes as a slice that failed to convert to a
     /// `String`.
     ///
@@ -1119,7 +1119,7 @@ impl FromUtf8Error {
     /// assert_eq!(original, B(b"foo\xFFbar"));
     /// ```
     #[inline]
-    pub fn into_vec(self) -> Vec<u8> {
+    pub fn into_vec(self) -> Vec<u8, N> {
         self.original
     }
 
@@ -1153,7 +1153,7 @@ impl error::Error for FromUtf8Error {
     }
 }
 
-impl fmt::Display for FromUtf8Error {
+impl<const N: usize> fmt::Display for FromUtf8Error<N> {
     #[inline]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.err)
