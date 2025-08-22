@@ -27,8 +27,10 @@ std = ["alloc", "memchr/std", "serde?/std"]
 alloc = ["memchr/alloc", "serde?/alloc"]
 unicode = ["dep:regex-automata"]
 serde = ["dep:serde"]
+heapless = ["dep:heapless"]
 
 [dependencies]
+heapless = { version = "0.9.1", optional = true }
 memchr = { version = "2.7.1", default-features = false }
 serde = { version = "1.0.85", default-features = false, optional = true }
 

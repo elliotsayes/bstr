@@ -100,7 +100,7 @@ macro_rules! impl_partial_ord_n {
 }
 
 #[cfg(feature = "alloc")]
-mod bstring {
+mod bstring_alloc {
     use core::{cmp::Ordering, fmt, hash, ops, str::FromStr};
 
     use alloc::{
@@ -442,6 +442,293 @@ mod bstring {
     impl_partial_ord!(BString, &'a BStr);
     impl_partial_ord_n!(BString, [u8; N]);
     impl_partial_ord_n!(BString, &'a [u8; N]);
+}
+
+#[cfg(feature = "heapless")]
+mod bstring_heapless {
+    use core::{cmp::Ordering, fmt, hash, ops, str::FromStr};
+
+    use heapless::Vec;
+
+    use crate::{bstr::BStr, bstring::BString};
+
+    impl<const N: usize> fmt::Display for BString<N> {
+        #[inline]
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            fmt::Display::fmt(self.as_bstr(), f)
+        }
+    }
+
+    impl<const N: usize> fmt::Debug for BString<N> {
+        #[inline]
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            fmt::Debug::fmt(self.as_bstr(), f)
+        }
+    }
+
+    impl<const N: usize> FromStr for BString<N> {
+        type Err = crate::Utf8Error;
+
+        #[inline]
+        fn from_str(s: &str) -> Result<BString<N>, crate::Utf8Error> {
+            Ok(BString::from(s))
+        }
+    }
+
+    impl<const N: usize> ops::Deref for BString<N> {
+        type Target = Vec<u8, N>;
+
+        #[inline]
+        fn deref(&self) -> &Vec<u8, N> {
+            self.as_vec()
+        }
+    }
+
+    impl<const N: usize> ops::DerefMut for BString<N> {
+        #[inline]
+        fn deref_mut(&mut self) -> &mut Vec<u8, N> {
+            self.as_vec_mut()
+        }
+    }
+
+    impl<const N: usize> AsRef<[u8]> for BString<N> {
+        #[inline]
+        fn as_ref(&self) -> &[u8] {
+            self.as_bytes()
+        }
+    }
+
+    impl<const N: usize> AsRef<BStr> for BString<N> {
+        #[inline]
+        fn as_ref(&self) -> &BStr {
+            self.as_bstr()
+        }
+    }
+
+    impl<const N: usize> AsMut<[u8]> for BString<N> {
+        #[inline]
+        fn as_mut(&mut self) -> &mut [u8] {
+            self.as_bytes_mut()
+        }
+    }
+
+    impl<const N: usize> AsMut<BStr> for BString<N> {
+        #[inline]
+        fn as_mut(&mut self) -> &mut BStr {
+            self.as_mut_bstr()
+        }
+    }
+
+    impl<const N: usize> core::borrow::Borrow<[u8]> for BString<N> {
+        #[inline]
+        fn borrow(&self) -> &[u8] {
+            self.as_bytes()
+        }
+    }
+
+    impl<const N: usize> core::borrow::Borrow<BStr> for BString<N> {
+        #[inline]
+        fn borrow(&self) -> &BStr {
+            self.as_bstr()
+        }
+    }
+
+    impl<const N: usize> core::borrow::BorrowMut<[u8]> for BString<N> {
+        #[inline]
+        fn borrow_mut(&mut self) -> &mut [u8] {
+            self.as_bytes_mut()
+        }
+    }
+
+    impl<const N: usize> core::borrow::BorrowMut<BStr> for BString<N> {
+        #[inline]
+        fn borrow_mut(&mut self) -> &mut BStr {
+            self.as_mut_bstr()
+        }
+    }
+
+    impl<const N: usize> Default for BString<N> {
+        #[inline]
+        fn default() -> BString<N> {
+            BString::new(Vec::<u8, N>::new())
+        }
+    }
+
+    impl<'a, const N: usize, const M: usize> From<&'a [u8; M]> for BString<N> {
+        #[inline]
+        fn from(s: &'a [u8; M]) -> BString<N> {
+            BString::from(&s[..])
+        }
+    }
+
+    impl<const N: usize, const M: usize> From<[u8; M]> for BString<N> {
+        #[inline]
+        fn from(s: [u8; M]) -> BString<N> {
+            BString::from(&s[..])
+        }
+    }
+
+    impl<'a, const N: usize> From<&'a [u8]> for BString<N> {
+        #[inline]
+        fn from(s: &'a [u8]) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            bytes
+                .extend_from_slice(s)
+                .expect("bstr::BString: capacity exceeded");
+            BString::new(bytes)
+        }
+    }
+
+    impl<const N: usize> From<Vec<u8, N>> for BString<N> {
+        #[inline]
+        fn from(s: Vec<u8, N>) -> BString<N> {
+            BString::new(s)
+        }
+    }
+
+    impl<const N: usize> From<BString<N>> for Vec<u8, N> {
+        #[inline]
+        fn from(s: BString<N>) -> Vec<u8, N> {
+            s.into_vec()
+        }
+    }
+
+    impl<'a, const N: usize> From<&'a str> for BString<N> {
+        #[inline]
+        fn from(s: &'a str) -> BString<N> {
+            BString::from(s.as_bytes())
+        }
+    }
+
+    impl<'a, const N: usize> From<&'a BStr> for BString<N> {
+        #[inline]
+        fn from(s: &'a BStr) -> BString<N> {
+            BString::from(s.as_bytes())
+        }
+    }
+
+    impl<const N: usize> FromIterator<char> for BString<N> {
+        #[inline]
+        fn from_iter<T: IntoIterator<Item = char>>(iter: T) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            for ch in iter {
+                let mut buf = [0u8; 4];
+                let enc = ch.encode_utf8(&mut buf);
+                bytes
+                    .extend_from_slice(enc.as_bytes())
+                    .expect("bstr::BString: capacity exceeded");
+            }
+            BString::new(bytes)
+        }
+    }
+
+    impl<const N: usize> FromIterator<u8> for BString<N> {
+        #[inline]
+        fn from_iter<T: IntoIterator<Item = u8>>(iter: T) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            for b in iter {
+                bytes.push(b).expect("bstr::BString: capacity exceeded");
+            }
+            BString::new(bytes)
+        }
+    }
+
+    impl<'a, const N: usize> FromIterator<&'a str> for BString<N> {
+        #[inline]
+        fn from_iter<T: IntoIterator<Item = &'a str>>(iter: T) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            for s in iter {
+                bytes
+                    .extend_from_slice(s.as_bytes())
+                    .expect("bstr::BString: capacity exceeded");
+            }
+            BString::new(bytes)
+        }
+    }
+
+    impl<'a, const N: usize> FromIterator<&'a [u8]> for BString<N> {
+        #[inline]
+        fn from_iter<T: IntoIterator<Item = &'a [u8]>>(iter: T) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            for s in iter {
+                bytes
+                    .extend_from_slice(s)
+                    .expect("bstr::BString: capacity exceeded");
+            }
+            BString::new(bytes)
+        }
+    }
+
+    impl<'a, const N: usize> FromIterator<&'a BStr> for BString<N> {
+        #[inline]
+        fn from_iter<T: IntoIterator<Item = &'a BStr>>(iter: T) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            for s in iter {
+                bytes
+                    .extend_from_slice(s.as_bytes())
+                    .expect("bstr::BString: capacity exceeded");
+            }
+            BString::new(bytes)
+        }
+    }
+
+    impl<const N: usize> FromIterator<BString<N>> for BString<N> {
+        #[inline]
+        fn from_iter<T: IntoIterator<Item = BString<N>>>(iter: T) -> BString<N> {
+            let mut bytes = Vec::<u8, N>::new();
+            for s in iter {
+                let v: Vec<u8, N> = s.into();
+                bytes
+                    .extend_from_slice(&v)
+                    .expect("bstr::BString: capacity exceeded");
+            }
+            BString::new(bytes)
+        }
+    }
+
+    impl<const N: usize> Eq for BString<N> {}
+
+    impl<const N: usize> PartialEq for BString<N> {
+        #[inline]
+        fn eq(&self, other: &BString<N>) -> bool {
+            self[..] == other[..]
+        }
+    }
+
+    impl_partial_eq_n!(BString<N>, [u8]);
+    impl_partial_eq_n!(BString<N>, &'a [u8]);
+    impl_partial_eq_n!(BString<N>, str);
+    impl_partial_eq_n!(BString<N>, &'a str);
+    impl_partial_eq_n!(BString<N>, BStr);
+    impl_partial_eq_n!(BString<N>, &'a BStr);
+
+    impl<const N: usize> hash::Hash for BString<N> {
+        #[inline]
+        fn hash<H: hash::Hasher>(&self, state: &mut H) {
+            self.as_bytes().hash(state)
+        }
+    }
+
+    impl<const N: usize> PartialOrd for BString<N> {
+        #[inline]
+        fn partial_cmp(&self, other: &BString<N>) -> Option<Ordering> {
+            PartialOrd::partial_cmp(self.as_bytes(), other.as_bytes())
+        }
+    }
+
+    impl<const N: usize> Ord for BString<N> {
+        #[inline]
+        fn cmp(&self, other: &BString<N>) -> Ordering {
+            self.partial_cmp(other).unwrap()
+        }
+    }
+
+    impl_partial_ord_n!(BString<N>, [u8]);
+    impl_partial_ord_n!(BString<N>, &'a [u8]);
+    impl_partial_ord_n!(BString<N>, str);
+    impl_partial_ord_n!(BString<N>, &'a str);
+    impl_partial_ord_n!(BString<N>, BStr);
+    impl_partial_ord_n!(BString<N>, &'a BStr);
 }
 
 mod bstr {

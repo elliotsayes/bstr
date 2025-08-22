@@ -402,7 +402,7 @@ extern crate std;
 extern crate alloc;
 
 pub use crate::bstr::BStr;
-#[cfg(feature = "alloc")]
+#[cfg(any(feature = "alloc", feature = "heapless"))]
 pub use crate::bstring::BString;
 pub use crate::escape_bytes::EscapeBytes;
 #[cfg(feature = "unicode")]
@@ -425,11 +425,15 @@ pub use crate::utf8::{
 
 mod ascii;
 mod bstr;
-#[cfg(feature = "alloc")]
 mod bstring;
+#[cfg(feature = "alloc")]
+mod bstring_alloc;
+#[cfg(feature = "heapless")]
+mod bstring_heapless;
 mod byteset;
 mod escape_bytes;
 mod ext_slice;
+// TODO: Add heapless support to `ext_vec`?
 #[cfg(feature = "alloc")]
 mod ext_vec;
 mod impls;
