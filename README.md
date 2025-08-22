@@ -142,6 +142,8 @@ Unicode support.
   limitation will be lifted at some point.
 * `serde` - Enables implementations of serde traits for `BStr`, and also
   `BString` when `alloc` is enabled.
+* `heapless` - Alternative to the `alloc` feature, uses a statically allocated
+  `Vec<u8, N>` from the `heapless` crate
 
 
 ### Minimum Rust version policy

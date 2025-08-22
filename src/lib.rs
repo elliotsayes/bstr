@@ -411,7 +411,7 @@ pub use crate::ext_slice::{
     ByteSlice, Bytes, FieldsWith, Find, FindReverse, Finder, FinderReverse,
     Lines, LinesWithTerminator, Split, SplitN, SplitNReverse, SplitReverse, B,
 };
-#[cfg(feature = "alloc")]
+#[cfg(any(feature = "alloc", feature = "heapless"))]
 pub use crate::ext_vec::{concat, join, ByteVec, DrainBytes, FromUtf8Error};
 #[cfg(feature = "unicode")]
 pub use crate::unicode::{
@@ -433,9 +433,11 @@ mod bstring_heapless;
 mod byteset;
 mod escape_bytes;
 mod ext_slice;
-// TODO: Add heapless support to `ext_vec`?
-#[cfg(feature = "alloc")]
 mod ext_vec;
+#[cfg(feature = "alloc")]
+mod ext_vec_alloc;
+#[cfg(feature = "heapless")]
+mod ext_vec_heapless;
 mod impls;
 #[cfg(feature = "std")]
 pub mod io;
