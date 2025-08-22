@@ -1,18 +1,8 @@
 use core::{fmt, iter, ops, ptr};
 
-use heapless::{string::String, vec::{self, Vec}, LenType};
+use heapless::{string::String, vec::{self, Vec}};
 
-#[cfg(feature = "std")]
-use std::{
-    error,
-    ffi::{OsStr, OsString},
-    path::{Path, PathBuf},
-};
-
-use crate::{
-    ext_slice::ByteSlice,
-    utf8::{self, Utf8Error},
-};
+use crate::utf8::{self, Utf8Error};
 
 /// Concatenate the elements given by the iterator together into a single
 /// `Vec<u8>`.
@@ -415,7 +405,10 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     #[inline]
     fn push_byte(&mut self, byte: u8) {
-        self.as_vec_mut().push(byte);
+        let len = self.as_vec().len();
+        let cap = self.as_vec().capacity();
+        assert!(len < cap, "push exceeds capacity: {} >= {}", len, cap);
+        let _ = self.as_vec_mut().push(byte);
     }
 
     /// Appends the given `char` to the end of this byte string.
@@ -439,8 +432,12 @@ pub trait ByteVec<const N: usize>: private::Sealed {
             self.push_byte(ch as u8);
             return;
         }
-        self.as_vec_mut()
-            .extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
+        let mut tmp = [0u8; 4];
+        let s = ch.encode_utf8(&mut tmp);
+        let need = self.as_vec().len() + s.len();
+        let cap = self.as_vec().capacity();
+        assert!(need <= cap, "extend exceeds capacity: {} > {}", need, cap);
+        let _ = self.as_vec_mut().extend_from_slice(s.as_bytes());
     }
 
     /// Appends the given slice to the end of this byte string. This accepts
@@ -460,7 +457,11 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     #[inline]
     fn push_str<B: AsRef<[u8]>>(&mut self, bytes: B) {
-        self.as_vec_mut().extend_from_slice(bytes.as_ref());
+        let bytes = bytes.as_ref();
+        let need = self.as_vec().len() + bytes.len();
+        let cap = self.as_vec().capacity();
+        assert!(need <= cap, "extend exceeds capacity: {} > {}", need, cap);
+        let _ = self.as_vec_mut().extend_from_slice(bytes);
     }
 
     /// Converts a `Vec<u8>` into a `String` if and only if this byte string is
@@ -536,13 +537,28 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     where
         Self: Sized,
     {
-        match self.as_vec().to_str_lossy() {
-            Cow::Borrowed(_) => {
-                // SAFETY: to_str_lossy() returning a Cow::Borrowed guarantees
-                // the entire string is valid utf8.
+        match utf8::validate(self.as_vec()) {
+            Ok(()) => {
+                // SAFETY: Validation above guarantees UTF-8.
                 unsafe { self.into_string_unchecked() }
             }
-            Cow::Owned(s) => s,
+            Err(_) => {
+                let bytes = self.as_vec();
+                let mut out = Vec::<u8, N>::new();
+                let mut i = 0;
+                while i < bytes.len() {
+                    let (ch, size) = utf8::decode_lossy(&bytes[i..]);
+                    i += core::cmp::max(size, 1);
+                    let mut buf = [0u8; 4];
+                    let s = ch.encode_utf8(&mut buf);
+                    let need = out.len() + s.len();
+                    let cap = out.capacity();
+                    assert!(need <= cap, "lossy conversion exceeds capacity: {} > {}", need, cap);
+                    let _ = out.extend_from_slice(s.as_bytes());
+                }
+                // SAFETY: by construction, 'out' is valid UTF-8.
+                unsafe { out.into_string_unchecked() }
+            }
         }
     }
 
@@ -910,7 +926,8 @@ pub trait ByteVec<const N: usize>: private::Sealed {
         // this byte string. Since we are only working with `u8` elements here,
         // we only need to consider whether our bounds are correct and whether
         // our byte string has enough space.
-        self.as_vec_mut().reserve(bytes.len());
+        let cap = self.as_vec().capacity();
+        assert!(len + bytes.len() <= cap, "insertion exceeds capacity: {} > {}", len + bytes.len(), cap);
         unsafe {
             // Shift bytes after `at` over by the length of `bytes` to make
             // room for it. This requires referencing two regions of memory
@@ -958,7 +975,20 @@ pub trait ByteVec<const N: usize>: private::Sealed {
         R: ops::RangeBounds<usize>,
         B: AsRef<[u8]>,
     {
-        self.as_vec_mut().splice(range, replace_with.as_ref().iter().copied());
+        let len = self.as_vec().len();
+        let start = match range.start_bound() {
+            ops::Bound::Included(&i) => i,
+            ops::Bound::Excluded(&i) => i + 1,
+            ops::Bound::Unbounded => 0,
+        };
+        let end = match range.end_bound() {
+            ops::Bound::Included(&i) => i + 1,
+            ops::Bound::Excluded(&i) => i,
+            ops::Bound::Unbounded => len,
+        };
+        assert!(start <= end && end <= len, "invalid range");
+        self.as_vec_mut().drain(start..end);
+        self.insert_str(start, replace_with);
     }
 
     /// Creates a draining iterator that removes the specified range in this
