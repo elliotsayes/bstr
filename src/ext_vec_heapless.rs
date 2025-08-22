@@ -17,8 +17,8 @@ use crate::utf8::{self, Utf8Error};
 /// ```
 /// use bstr;
 ///
-/// let s = bstr::concat(&["foo", "bar", "baz"]);
-/// assert_eq!(s, "foobarbaz".as_bytes());
+/// let s: heapless::Vec<u8, 32> = bstr::concat(&["foo", "bar", "baz"]);
+/// assert_eq!(s.as_slice(), "foobarbaz".as_bytes());
 /// ```
 #[inline]
 pub fn concat<T, I, const N: usize>(elements: I) -> Vec<u8, N>
@@ -47,8 +47,8 @@ where
 /// ```
 /// use bstr;
 ///
-/// let s = bstr::join(",", &["foo", "bar", "baz"]);
-/// assert_eq!(s, "foo,bar,baz".as_bytes());
+/// let s: heapless::Vec<u8, 32> = bstr::join(",", &["foo", "bar", "baz"]);
+/// assert_eq!(s.as_slice(), "foo,bar,baz".as_bytes());
 /// ```
 #[inline]
 pub fn join<B, T, I, const N: usize>(separator: B, elements: I) -> Vec<u8, N>
@@ -105,8 +105,8 @@ impl<const N: usize> private::Sealed for Vec<u8, N> {}
 /// ```
 /// use bstr::{B, ByteVec};
 ///
-/// let s = Vec::from_slice(b"abc"); // NOT ByteVec::from_slice("...")
-/// assert_eq!(s, B("abc"));
+/// let s = heapless::Vec::<u8, 32>::from_slice(b"abc").unwrap(); // NOT ByteVec::from_slice("...")
+/// assert_eq!(s.as_slice(), B("abc"));
 /// ```
 ///
 /// This trait is sealed and cannot be implemented outside of `bstr`.
@@ -140,8 +140,8 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::{B, ByteVec};
     ///
-    /// let s = Vec::from_slice(b"abc");
-    /// assert_eq!(s, B("abc"));
+    /// let s = heapless::Vec::<u8, 32>::from_slice(b"abc").unwrap();
+    /// assert_eq!(s.as_slice(), B("abc"));
     /// ```
     #[inline]
     fn from_slice<B: AsRef<[u8]>>(bytes: B) -> Vec<u8, N> {
@@ -397,7 +397,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = <Vec<u8>>::from("abc");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"abc").unwrap();
     /// s.push_byte(b'\xE2');
     /// s.push_byte(b'\x98');
     /// s.push_byte(b'\x83');
@@ -420,7 +420,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = <Vec<u8>>::from("abc");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"abc").unwrap();
     /// s.push_char('1');
     /// s.push_char('2');
     /// s.push_char('3');
@@ -451,7 +451,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = <Vec<u8>>::from("abc");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"abc").unwrap();
     /// s.push_str(b"123");
     /// assert_eq!(s, "abc123".as_bytes());
     /// ```
@@ -479,7 +479,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let bytes = Vec::from("hello");
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(b"hello").unwrap();
     /// let string = bytes.into_string().unwrap();
     ///
     /// assert_eq!("hello", string);
@@ -492,14 +492,14 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::{B, ByteVec};
     ///
-    /// let bytes = Vec::from_slice(b"foo\xFFbar");
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let err = bytes.into_string().unwrap_err();
     ///
     /// assert_eq!(err.utf8_error().valid_up_to(), 3);
     /// assert_eq!(err.utf8_error().error_len(), Some(1));
     ///
     /// // At no point in this example is an allocation performed.
-    /// let bytes = Vec::from(err.into_vec());
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(err.into_vec().as_slice()).unwrap();
     /// assert_eq!(bytes, B(b"foo\xFFbar"));
     /// ```
     #[inline]
@@ -528,7 +528,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let bytes = Vec::from_slice(b"foo\xFFbar");
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let string = bytes.into_string_lossy();
     /// assert_eq!(string, "foo\u{FFFD}bar");
     /// ```
@@ -585,7 +585,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     ///
     /// // SAFETY: This is safe because string literals are guaranteed to be
     /// // valid UTF-8 by the Rust compiler.
-    /// let s = unsafe { Vec::from("☃βツ").into_string_unchecked() };
+    /// let s = unsafe { heapless::Vec::<u8, 32>::from_slice("☃βツ".as_bytes()).unwrap().into_string_unchecked() };
     /// assert_eq!("☃βツ", s);
     /// ```
     #[inline]
@@ -611,7 +611,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     ///
     /// use bstr::ByteVec;
     ///
-    /// let bs = Vec::from("foo");
+    /// let bs = heapless::Vec::<u8, 32>::from_slice(b"foo").unwrap();
     /// let os_str = bs.into_os_string().expect("should be valid UTF-8");
     /// assert_eq!(os_str, OsStr::new("foo"));
     /// ```
@@ -655,7 +655,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let bs = Vec::from_slice(b"foo\xFFbar");
+    /// let bs = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let os_str = bs.into_os_string_lossy();
     /// assert_eq!(os_str.to_string_lossy(), "foo\u{FFFD}bar");
     /// ```
@@ -695,7 +695,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let bs = Vec::from("foo");
+    /// let bs = heapless::Vec::<u8, 32>::from_slice(b"foo").unwrap();
     /// let path = bs.into_path_buf().expect("should be valid UTF-8");
     /// assert_eq!(path.as_os_str(), "foo");
     /// ```
@@ -725,7 +725,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let bs = Vec::from_slice(b"foo\xFFbar");
+    /// let bs = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let path = bs.into_path_buf_lossy();
     /// assert_eq!(path.to_string_lossy(), "foo\u{FFFD}bar");
     /// ```
@@ -756,7 +756,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foo");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foo").unwrap();
     /// assert_eq!(s.pop_byte(), Some(b'o'));
     /// assert_eq!(s.pop_byte(), Some(b'o'));
     /// assert_eq!(s.pop_byte(), Some(b'f'));
@@ -782,7 +782,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foo");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foo").unwrap();
     /// assert_eq!(s.pop_char(), Some('o'));
     /// assert_eq!(s.pop_char(), Some('o'));
     /// assert_eq!(s.pop_char(), Some('f'));
@@ -798,7 +798,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from_slice(b"f\xFF\xFF\xFFoo\xE2\x98");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"f\xFF\xFF\xFFoo\xE2\x98").unwrap();
     /// assert_eq!(s.pop_char(), Some('\u{FFFD}'));
     /// assert_eq!(s.pop_char(), Some('o'));
     /// assert_eq!(s.pop_char(), Some('o'));
@@ -837,7 +837,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foo☃bar");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice("foo☃bar".as_bytes()).unwrap();
     /// assert_eq!(s.remove_char(3), '☃');
     /// assert_eq!(s, b"foobar");
     /// ```
@@ -848,7 +848,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from_slice(b"foo\xFFbar");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// assert_eq!(s.remove_char(3), '\u{FFFD}');
     /// assert_eq!(s, b"foobar");
     /// ```
@@ -882,7 +882,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foobar");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foobar").unwrap();
     /// s.insert_char(3, '☃');
     /// assert_eq!(s, "foo☃bar".as_bytes());
     /// ```
@@ -912,7 +912,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foobar");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foobar").unwrap();
     /// s.insert_str(3, "☃☃☃");
     /// assert_eq!(s, "foo☃☃☃bar".as_bytes());
     /// ```
@@ -965,7 +965,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foobar");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foobar").unwrap();
     /// s.replace_range(2..4, "xxxxx");
     /// assert_eq!(s, "foxxxxxar".as_bytes());
     /// ```
@@ -1011,7 +1011,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
     /// ```
     /// use bstr::ByteVec;
     ///
-    /// let mut s = Vec::from("foobar");
+    /// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foobar").unwrap();
     /// {
     ///     let mut drainer = s.drain_bytes(2..4);
     ///     assert_eq!(drainer.next(), Some(b'o'));
@@ -1041,7 +1041,7 @@ pub trait ByteVec<const N: usize>: private::Sealed {
 /// ```
 /// use bstr::ByteVec;
 ///
-/// let mut s = Vec::from("foobar");
+/// let mut s = heapless::Vec::<u8, 32>::from_slice(b"foobar").unwrap();
 /// {
 ///     let mut drainer = s.drain_bytes(2..4);
 ///     assert_eq!(drainer.next(), Some(b'o'));
@@ -1093,14 +1093,14 @@ impl<'a> ExactSizeIterator for DrainBytes<'a> {
 /// ```
 /// use bstr::{B, ByteVec};
 ///
-/// let bytes = Vec::from_slice(b"foo\xFFbar");
+/// let bytes = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
 /// let err = bytes.into_string().unwrap_err();
 ///
 /// assert_eq!(err.utf8_error().valid_up_to(), 3);
 /// assert_eq!(err.utf8_error().error_len(), Some(1));
 ///
 /// // At no point in this example is an allocation performed.
-/// let bytes = Vec::from(err.into_vec());
+/// let bytes = heapless::Vec::<u8, 32>::from_slice(err.into_vec().as_slice()).unwrap();
 /// assert_eq!(bytes, B(b"foo\xFFbar"));
 /// ```
 #[derive(Debug, Eq, PartialEq)]
@@ -1120,7 +1120,7 @@ impl<const N: usize> FromUtf8Error<N> {
     /// ```
     /// use bstr::{B, ByteVec};
     ///
-    /// let bytes = Vec::from_slice(b"foo\xFFbar");
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let err = bytes.into_string().unwrap_err();
     ///
     /// // At no point in this example is an allocation performed.
@@ -1141,7 +1141,7 @@ impl<const N: usize> FromUtf8Error<N> {
     /// ```
     /// use bstr::{B, ByteVec};
     ///
-    /// let bytes = Vec::from_slice(b"foo\xFFbar");
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let err = bytes.into_string().unwrap_err();
     /// let original = err.into_vec();
     ///
@@ -1163,7 +1163,7 @@ impl<const N: usize> FromUtf8Error<N> {
     /// ```
     /// use bstr::{B, ByteVec};
     ///
-    /// let bytes = Vec::from_slice(b"foo\xFFbar");
+    /// let bytes = heapless::Vec::<u8, 32>::from_slice(b"foo\xFFbar").unwrap();
     /// let err = bytes.into_string().unwrap_err();
     ///
     /// assert_eq!(err.utf8_error().valid_up_to(), 3);
@@ -1190,43 +1190,43 @@ impl<const N: usize> fmt::Display for FromUtf8Error<N> {
     }
 }
 
-#[cfg(all(test, feature = "std"))]
+#[cfg(all(test))]
 mod tests {
-    use alloc::{vec, vec::Vec};
+    use heapless::Vec;
 
     use crate::ext_vec::ByteVec;
 
     #[test]
     fn insert() {
-        let mut s = vec![];
+        let mut s = Vec::<u8, 32>::new();
         s.insert_str(0, "foo");
         assert_eq!(s, "foo".as_bytes());
 
-        let mut s = Vec::from("a");
+        let mut s = Vec::<u8, 32>::from_slice(b"a").unwrap();
         s.insert_str(0, "foo");
         assert_eq!(s, "fooa".as_bytes());
 
-        let mut s = Vec::from("a");
+        let mut s = Vec::<u8, 32>::from_slice(b"a").unwrap();
         s.insert_str(1, "foo");
         assert_eq!(s, "afoo".as_bytes());
 
-        let mut s = Vec::from("foobar");
+        let mut s = Vec::<u8, 32>::from_slice(b"foobar").unwrap();
         s.insert_str(3, "quux");
         assert_eq!(s, "fooquuxbar".as_bytes());
 
-        let mut s = Vec::from("foobar");
+        let mut s = Vec::<u8, 32>::from_slice(b"foobar").unwrap();
         s.insert_str(3, "x");
         assert_eq!(s, "fooxbar".as_bytes());
 
-        let mut s = Vec::from("foobar");
+        let mut s = Vec::<u8, 32>::from_slice(b"foobar").unwrap();
         s.insert_str(0, "x");
         assert_eq!(s, "xfoobar".as_bytes());
 
-        let mut s = Vec::from("foobar");
+        let mut s = Vec::<u8, 32>::from_slice(b"foobar").unwrap();
         s.insert_str(6, "x");
         assert_eq!(s, "foobarx".as_bytes());
 
-        let mut s = Vec::from("foobar");
+        let mut s = Vec::<u8, 32>::from_slice(b"foobar").unwrap();
         s.insert_str(3, "quuxbazquux");
         assert_eq!(s, "fooquuxbazquuxbar".as_bytes());
     }
@@ -1234,21 +1234,21 @@ mod tests {
     #[test]
     #[should_panic]
     fn insert_fail1() {
-        let mut s = vec![];
+        let mut s = Vec::<u8, 32>::new();
         s.insert_str(1, "foo");
     }
 
     #[test]
     #[should_panic]
     fn insert_fail2() {
-        let mut s = Vec::from("a");
+        let mut s = Vec::<u8, 32>::from_slice(b"a").unwrap();
         s.insert_str(2, "foo");
     }
 
     #[test]
     #[should_panic]
     fn insert_fail3() {
-        let mut s = Vec::from("foobar");
+        let mut s = Vec::<u8, 32>::from_slice(b"foobar").unwrap();
         s.insert_str(7, "foo");
     }
 }
