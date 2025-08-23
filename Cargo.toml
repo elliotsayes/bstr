@@ -27,8 +27,10 @@ std = ["alloc", "memchr/std", "serde?/std"]
 alloc = ["memchr/alloc", "serde?/alloc"]
 unicode = ["dep:regex-automata"]
 serde = ["dep:serde"]
+defmt = ["dep:defmt"]
 
 [dependencies]
+defmt = { version = "1.0.1", optional = true }
 memchr = { version = "2.7.1", default-features = false }
 serde = { version = "1.0.85", default-features = false, optional = true }
 
@@ -40,6 +42,7 @@ optional = true
 
 [dev-dependencies]
 quickcheck = { version = "1", default-features = false }
+defmt = { version = "1.0.1", features = ["unstable-test"]}
 ucd-parse = "0.1.3"
 unicode-segmentation = "1.2.1"
 

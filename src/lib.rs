@@ -440,6 +440,8 @@ mod tests;
 #[cfg(feature = "unicode")]
 mod unicode;
 mod utf8;
+#[cfg(feature = "defmt")]
+mod defmt;
 
 #[cfg(all(test, feature = "std"))]
 mod apitests {
