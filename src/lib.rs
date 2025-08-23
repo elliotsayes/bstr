@@ -428,6 +428,8 @@ mod bstr;
 #[cfg(feature = "alloc")]
 mod bstring;
 mod byteset;
+#[cfg(feature = "defmt")]
+mod defmt;
 mod escape_bytes;
 mod ext_slice;
 #[cfg(feature = "alloc")]
@@ -440,8 +442,6 @@ mod tests;
 #[cfg(feature = "unicode")]
 mod unicode;
 mod utf8;
-#[cfg(feature = "defmt")]
-mod defmt;
 
 #[cfg(all(test, feature = "std"))]
 mod apitests {
