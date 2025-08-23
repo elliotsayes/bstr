@@ -1,6 +1,9 @@
 use core::{fmt, iter, ops, ptr};
 
-use heapless::{string::String, vec::{self, Vec}};
+use heapless::{
+    string::String,
+    vec::{self, Vec},
+};
 
 use crate::utf8::{self, Utf8Error};
 
@@ -553,7 +556,12 @@ pub trait ByteVec<const N: usize>: private::Sealed {
                     let s = ch.encode_utf8(&mut buf);
                     let need = out.len() + s.len();
                     let cap = out.capacity();
-                    assert!(need <= cap, "lossy conversion exceeds capacity: {} > {}", need, cap);
+                    assert!(
+                        need <= cap,
+                        "lossy conversion exceeds capacity: {} > {}",
+                        need,
+                        cap
+                    );
                     let _ = out.extend_from_slice(s.as_bytes());
                 }
                 // SAFETY: by construction, 'out' is valid UTF-8.
@@ -927,7 +935,12 @@ pub trait ByteVec<const N: usize>: private::Sealed {
         // we only need to consider whether our bounds are correct and whether
         // our byte string has enough space.
         let cap = self.as_vec().capacity();
-        assert!(len + bytes.len() <= cap, "insertion exceeds capacity: {} > {}", len + bytes.len(), cap);
+        assert!(
+            len + bytes.len() <= cap,
+            "insertion exceeds capacity: {} > {}",
+            len + bytes.len(),
+            cap
+        );
         unsafe {
             // Shift bytes after `at` over by the length of `bytes` to make
             // room for it. This requires referencing two regions of memory

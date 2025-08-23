@@ -674,7 +674,9 @@ mod bstring_heapless {
 
     impl<const N: usize> FromIterator<BString<N>> for BString<N> {
         #[inline]
-        fn from_iter<T: IntoIterator<Item = BString<N>>>(iter: T) -> BString<N> {
+        fn from_iter<T: IntoIterator<Item = BString<N>>>(
+            iter: T,
+        ) -> BString<N> {
             let mut bytes = Vec::<u8, N>::new();
             for s in iter {
                 let v: Vec<u8, N> = s.into();

@@ -28,8 +28,10 @@ alloc = ["memchr/alloc", "serde?/alloc"]
 unicode = ["dep:regex-automata"]
 serde = ["dep:serde"]
 heapless = ["dep:heapless"]
+defmt = ["dep:defmt", "heapless/defmt"]
 
 [dependencies]
+defmt = { version = "1.0.1", optional = true }
 heapless = { version = "0.9.1", optional = true }
 memchr = { version = "2.7.1", default-features = false }
 serde = { version = "1.0.85", default-features = false, optional = true }
@@ -44,6 +46,7 @@ optional = true
 quickcheck = { version = "1", default-features = false }
 ucd-parse = "0.1.3"
 unicode-segmentation = "1.2.1"
+defmt = { version = "1.0.1", features = ["unstable-test"]}
 
 [package.metadata.docs.rs]
 # We want to document all features.

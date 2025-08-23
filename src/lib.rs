@@ -431,6 +431,8 @@ mod bstring_alloc;
 #[cfg(feature = "heapless")]
 mod bstring_heapless;
 mod byteset;
+#[cfg(feature = "defmt")]
+mod defmt;
 mod escape_bytes;
 mod ext_slice;
 mod ext_vec;
