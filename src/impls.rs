@@ -450,7 +450,7 @@ mod bstring_heapless {
 
     use heapless::Vec;
 
-    use crate::{bstr::BStr, bstring::BString};
+    use crate::{bstr::BStr, bstring_heapless::BString};
 
     impl<const N: usize> fmt::Display for BString<N> {
         #[inline]

@@ -1207,7 +1207,7 @@ impl<const N: usize> fmt::Display for FromUtf8Error<N> {
 mod tests {
     use heapless::Vec;
 
-    use crate::ext_vec::ByteVec;
+    use crate::ext_vec_heapless::ByteVec;
 
     #[test]
     fn insert() {

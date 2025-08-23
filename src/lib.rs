@@ -402,8 +402,10 @@ extern crate std;
 extern crate alloc;
 
 pub use crate::bstr::BStr;
-#[cfg(any(feature = "alloc", feature = "heapless"))]
+#[cfg(feature = "alloc")]
 pub use crate::bstring::BString;
+#[cfg(feature = "heapless")]
+pub use crate::bstring_heapless::BString;
 pub use crate::escape_bytes::EscapeBytes;
 #[cfg(feature = "unicode")]
 pub use crate::ext_slice::Fields;
@@ -411,8 +413,12 @@ pub use crate::ext_slice::{
     ByteSlice, Bytes, FieldsWith, Find, FindReverse, Finder, FinderReverse,
     Lines, LinesWithTerminator, Split, SplitN, SplitNReverse, SplitReverse, B,
 };
-#[cfg(any(feature = "alloc", feature = "heapless"))]
+#[cfg(feature = "alloc")]
 pub use crate::ext_vec::{concat, join, ByteVec, DrainBytes, FromUtf8Error};
+#[cfg(feature = "heapless")]
+pub use crate::ext_vec_heapless::{
+    concat, join, ByteVec, DrainBytes, FromUtf8Error,
+};
 #[cfg(feature = "unicode")]
 pub use crate::unicode::{
     GraphemeIndices, Graphemes, SentenceIndices, Sentences, WordIndices,
@@ -425,9 +431,8 @@ pub use crate::utf8::{
 
 mod ascii;
 mod bstr;
-mod bstring;
 #[cfg(feature = "alloc")]
-mod bstring_alloc;
+mod bstring;
 #[cfg(feature = "heapless")]
 mod bstring_heapless;
 mod byteset;
@@ -435,9 +440,8 @@ mod byteset;
 mod defmt;
 mod escape_bytes;
 mod ext_slice;
-mod ext_vec;
 #[cfg(feature = "alloc")]
-mod ext_vec_alloc;
+mod ext_vec;
 #[cfg(feature = "heapless")]
 mod ext_vec_heapless;
 mod impls;
