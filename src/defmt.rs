@@ -17,8 +17,9 @@ impl Format for BStr {
                     self.as_bytes().split_at(err.valid_up_to());
                 // SAFETY: This is safe because utf8::validate guarantees
                 // that all of `valid` is valid UTF-8.
-                write!(fmt, "{}", unsafe { str::from_utf8_unchecked(valid) });
-                write!(fmt, "{}", "\u{FFFD}");
+                write!(fmt, "{}\u{FFFD}", unsafe {
+                    str::from_utf8_unchecked(valid)
+                });
                 if let Some(len) = err.error_len() {
                     // recurse...
                     let remaining = after[len..].as_bstr();
@@ -47,22 +48,15 @@ impl<const N: usize> Format for BString<N> {
 mod tests {
     use super::*;
 
-    const TEST_STR: &[u8] = b"Hello, world! \x99";
-    const EXPECTED_BSTR: &[u8] = &[
-        0, 0, 1, 0, 2, 0, 3, 0, 14, 0, 0, 0, 72, 101, 108, 108, 111, 44, 32,
-        119, 111, 114, 108, 100, 33, 32, 4, 0, 5, 0, 3, 0, 0, 0, 239, 191,
-        189, 6, 0, 7, 0, 8, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    ];
-    const EXPECTED_BSTRING: &[u8] = &[
-        0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 14, 0, 0, 0, 72, 101, 108, 108,
-        111, 44, 32, 119, 111, 114, 108, 100, 33, 32, 6, 0, 7, 0, 3, 0, 0, 0,
-        239, 191, 189, 8, 0, 9, 0, 10, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    ];
+    const TEST_STR: &[u8] = b"Hello,\xFFworld!";
+    const EXPECTED_BSTR: &[u8] = b"\x00\x00\x01\x00\x02\x00\x03\x00\x06\x00\x00\x00Hello,\x04\x00\x05\x00\x06\x00\x07\x00\x06\x00\x00\x00world!\x00\x00\x00\x00";
+    const EXPECTED_BSTRING: &[u8] = b"\x00\x00\x01\x00\x02\x00\x03\x00\x04\x00\x05\x00\x06\x00\x00\x00Hello,\x06\x00\x07\x00\x08\x00\t\x00\x06\x00\x00\x00world!\x00\x00\x00\x00\x00\x00";
 
     #[test]
     fn test_bstr_format() {
         let bstr = TEST_STR.as_bstr();
         defmt::println!("{}", bstr);
+
         let output = defmt::export::fetch_bytes();
         assert_eq!(output, EXPECTED_BSTR);
     }
@@ -70,8 +64,8 @@ mod tests {
     #[test]
     fn test_bstring_format() {
         let bstr = BString::<32>::from(TEST_STR);
-
         defmt::println!("{}", bstr);
+
         let output = defmt::export::fetch_bytes();
         assert_eq!(output, EXPECTED_BSTRING);
     }
