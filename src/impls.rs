@@ -100,7 +100,7 @@ macro_rules! impl_partial_ord_n {
 }
 
 #[cfg(feature = "alloc")]
-mod bstring_alloc {
+mod bstring {
     use core::{cmp::Ordering, fmt, hash, ops, str::FromStr};
 
     use alloc::{
